@@ -1,13 +1,14 @@
 # Ab1BaS GameCheck
 
-Диагностика проблем с играми на Windows: вылеты, зависания, синие экраны и ошибки античитов (FACEIT, Riot Vanguard, Easy Anti-Cheat, BattlEye).
+Диагностика проблем с играми на Windows: вылеты, зависания, синие экраны, ошибки античитов (FACEIT, Riot Vanguard, Easy Anti-Cheat, BattlEye) и лаунчеров (Steam, Epic Games, Battle.net).
 
 | Скрипт | Для чего |
 |---|---|
 | [Ab1BaS-CrashCheck.ps1](Ab1BaS-CrashCheck.ps1) | Игра вылетает, зависает, ловишь синий экран |
 | [Ab1BaS-AntiCheatCheck.ps1](Ab1BaS-AntiCheatCheck.ps1) | Античит не запускается или выдает ошибку (VAN, TPM, Secure Boot, HVCI и т.д.) |
+| [Ab1BaS-LauncherCheck.ps1](Ab1BaS-LauncherCheck.ps1) | Steam, Epic Games или Battle.net не качает, пишет ошибку диска, не запускается или не входит |
 
-Диагностика сети (пинг, потери пакетов) лежит отдельно: [Ab1BaS-NetCheck](https://github.com/ab1bas0/Ab1BaS-NetCheck).
+Диагностика сети (пинг, потери пакетов) лежит отдельно: [Ab1BaS-NetCheck](https://github.com/ab1bas0/Ab1BaS-NetCheck). Диагностика OBS и стрима: [Ab1BaS-StreamCheck](https://github.com/ab1bas0/Ab1BaS-StreamCheck).
 
 ## Права администратора не нужны
 
@@ -18,6 +19,7 @@
 **Что они делают:**
 - читают журналы Windows за последние 14 дней: какая программа упала, на каком модуле и с каким кодом, были ли синие экраны, сбросы видеодрайвера, аппаратные ошибки;
 - смотрят видеокарту и драйвер, память, файл подкачки, свободное место, библиотеки Visual C++ и .NET;
+- для лаунчеров: папки библиотек и свободное место, последние ошибки и коды из логов лаунчеров, антивирус, прокси, VPN-адаптеры, записи в hosts, синхронизацию времени;
 - для античитов: версию Windows, UEFI, Secure Boot, TPM 2.0, изоляцию ядра (VBS/HVCI), службы античитов, программы, которые с ними конфликтуют, и драйверы, которые заблокировала Windows.
 
 **Чего они не делают:**
