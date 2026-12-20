@@ -1,5 +1,5 @@
 ﻿<#
-  Ab1BaS CrashCheck v1.0
+  Ab1BaS CrashCheck v1.1
   Поиск причины вылетов игр, зависаний и синих экранов по журналам Windows.
 
   Скрипт ТОЛЬКО ЧИТАЕТ данные и ничего не меняет в системе.
@@ -27,7 +27,7 @@
 $ErrorActionPreference = 'SilentlyContinue'
 $ProgressPreference = 'SilentlyContinue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
-$Version = '1.0'
+$Version = '1.1'
 
 function Hide-Private([string]$s) {
     if (-not $s) { return $s }
@@ -126,6 +126,14 @@ $up = (Get-Date) - $os.LastBootUpTime
 $osLine = "$($os.Caption) $disp, сборка $($os.BuildNumber), без перезагрузки $([int]$up.TotalHours) ч"
 
 $cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name.Trim()
+$mcRev = $null
+$mcBytes = Get-Reg 'HKLM:\HARDWARE\DESCRIPTION\System\CentralProcessor\0' 'Update Revision'
+if ($mcBytes -and $mcBytes.Length -ge 8) { $mcRev = [BitConverter]::ToUInt32([byte[]]$mcBytes, 4) }
+if ($mcRev) { $cpu += (' | микрокод 0x{0:X}' -f $mcRev) }
+$intelRpl = $cpu -match 'Intel' -and $cpu -match 'i[579]-1[34]\d{3}'
+$bb = Get-CimInstance Win32_BaseBoard | Select-Object -First 1
+$bios = Get-CimInstance Win32_BIOS | Select-Object -First 1
+$boardLine = "$($bb.Manufacturer) $($bb.Product), BIOS $($bios.SMBIOSBIOSVersion)$(if ($bios.ReleaseDate) { ' от ' + $bios.ReleaseDate.ToString('yyyy-MM-dd') })"
 $gpus = @(Get-CimInstance Win32_VideoController | ForEach-Object {
     $dd = if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } else { '?' }
     "$($_.Name), драйвер $($_.DriverVersion) от $dd"
@@ -157,9 +165,11 @@ $vcLine = if ($vc.Count) { $vc -join ', ' } else { 'НЕ НАЙДЕНЫ' }
 $net = Get-Reg 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full' 'Release'
 $netLine = if ($net -ge 533320) { '4.8.1' } elseif ($net -ge 528040) { '4.8' } elseif ($net) { "старше 4.8 ($net)" } else { 'н/д' }
 
-$ovRe = 'MSIAfterburner|RTSS|Discord|NVIDIA Overlay|nvcontainer|NVIDIA Share|RadeonSoftware|GameBar|XboxGameBar|obs64|Overwolf|Medal|wallpaper32|wallpaper64|RazerCortex|iCUE|ArmouryCrate|lghub|FanControl|HWiNFO|SignalRGB|OpenRGB|Lively'
+$ovRe = 'MSIAfterburner|RTSS|Discord|NVIDIA Overlay|nvcontainer|NVIDIA Share|RadeonSoftware|GameBar|XboxGameBar|obs64|Overwolf|Medal|wallpaper32|wallpaper64|RazerCortex|iCUE|ArmouryCrate|lghub|FanControl|HWiNFO|SignalRGB|OpenRGB|Lively|PRACC|ProcessLasso|SmartGameBooster'
 $ov = @(Get-Process | Where-Object { $_.ProcessName -match $ovRe } | ForEach-Object { $_.ProcessName } | Sort-Object -Unique)
 $ovLine = if ($ov.Count) { $ov -join ', ' } else { 'нет' }
+$secomn = Get-Service -Name 'SECOMNService'
+if ($secomn) { $ovLine += " | служба SECOMNService (Sound Research): $($secomn.Status)" }
 
 $verdict = @()
 if ($bsod.Count) { $verdict += 'были синие экраны: важны коды BugCheck' }
@@ -167,6 +177,7 @@ if ($tdr.Count) { $verdict += 'видеодрайвер падает: драйв
 if ($whea.Count) { $verdict += 'аппаратные ошибки: подозрение на разгон, XMP или перегрев' }
 if ($disk.Count) { $verdict += 'ошибки диска: проверить диск, на котором стоит игра' }
 if (-not $vc.Count) { $verdict += 'нет библиотек Visual C++' }
+if ($intelRpl -and $mcRev -and $mcRev -lt 0x12B) { $verdict += 'Intel 13/14 поколения со старым микрокодом: известная нестабильность, нужен свежий BIOS' }
 if ($pfLine -eq 'ОТКЛЮЧЕН') { $verdict += 'файл подкачки отключен: частая причина вылетов' }
 if ($focus.Count) { $verdict += "вылеты выбранной игры найдены: $($focus.Count) вид(ов)" }
 elseif ($game) { $verdict += "вылетов '$game' в журнале нет: игра закрывается сама или пишет ошибку только в свой лог" }
@@ -177,6 +188,7 @@ $report = @"
 Дата: $((Get-Date).ToString('yyyy-MM-dd HH:mm')) | игра: $(if ($game) { $game } else { 'не указана' })
 Система: $osLine
 Процессор: $cpu
+Плата: $boardLine
 Видеокарта: $gpus
 Память: $memLine
 Файл подкачки: $pfLine
