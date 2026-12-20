@@ -1,6 +1,6 @@
 ﻿<#
-  Ab1BaS AntiCheatCheck v1.1
-  Диагностика античитов: FACEIT, Riot Vanguard, Easy Anti-Cheat, BattlEye.
+  Ab1BaS AntiCheatCheck v1.2
+  Диагностика античитов: FACEIT, Riot Vanguard, EA Javelin, Ricochet, Easy Anti-Cheat, BattlEye.
 
   Скрипт ТОЛЬКО ЧИТАЕТ данные и ничего не меняет в системе.
   Права администратора НЕ нужны и НЕ запрашиваются.
@@ -30,7 +30,7 @@
 $ErrorActionPreference = 'SilentlyContinue'
 $ProgressPreference = 'SilentlyContinue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
-$Version = '1.1'
+$Version = '1.2'
 
 function Hide-Private([string]$s) {
     if (-not $s) { return $s }
@@ -160,6 +160,10 @@ foreach ($n in $acNames) {
     $d = Get-CimInstance Win32_SystemDriver -Filter "Name='$n'"
     if ($d) { $acParts += "$n(драйвер)=$($d.State)/$($d.StartMode)" }
 }
+$acRe2 = 'EAAntiCheat|Javelin|randgrid|atvi'
+$acParts += @(Get-Service | Where-Object { $_.Name -match $acRe2 -or $_.DisplayName -match 'EA ?AntiCheat|Javelin|RICOCHET' } | ForEach-Object { "$($_.Name)=$($_.Status)/$($_.StartType)" })
+$acParts += @(Get-CimInstance Win32_SystemDriver | Where-Object { $_.Name -match $acRe2 } | ForEach-Object { "$($_.Name)(драйвер)=$($_.State)/$($_.StartMode)" })
+$acParts = @($acParts | Sort-Object -Unique)
 $acLine = if ($acParts.Count) { $acParts -join '; ' } else { 'ни один античит не найден' }
 
 # --- Драйверы ---
@@ -191,7 +195,7 @@ $vpnLine = if ($vpn.Count) { $vpn -join ', ' } else { 'нет' }
 
 # --- Журналы ---
 $since = (Get-Date).AddDays(-14)
-$acRe = 'vgk|vgc|Vanguard|FACEIT|EasyAntiCheat|BEService|BEDaisy|BattlEye'
+$acRe = 'vgk|vgc|Vanguard|FACEIT|EasyAntiCheat|BEService|BEDaisy|BattlEye|EAAntiCheat|Javelin|randgrid|RICOCHET'
 $evParts = @()
 foreach ($log in 'Application', 'System') {
     Get-WinEvent -FilterHashtable @{ LogName = $log; Level = 1, 2, 3; StartTime = $since } -MaxEvents 3000 |
@@ -227,6 +231,7 @@ if (-not $isWin11) {
 } else {
     if ($build -lt 22631) { $verdict += 'Windows 11 старше 23H2: нужно обновить версию' }
     elseif ($null -ne $lastHfDays -and $lastHfDays -gt 60) { $verdict += "Windows 11 давно не обновлялась ($lastHfDays дн.)" }
+    if (($acLine -match 'vgk') -and $build -lt 26200) { $verdict += 'Vanguard On-Demand недоступен: нужна Windows 11 25H2 или новее' }
 }
 if ($defMissing -or $wuDisabled) { $verdict += 'нет Защитника или отключены обновления: похоже на урезанную сборку Windows или твикер' }
 if ($fw -eq 1) { $verdict += 'Legacy BIOS: Secure Boot невозможен без перехода на UEFI' }

@@ -1,6 +1,6 @@
 # Ab1BaS GameCheck
 
-Диагностика проблем с играми на Windows: вылеты, зависания, синие экраны, ошибки античитов (FACEIT, Riot Vanguard, Easy Anti-Cheat, BattlEye) и лаунчеров (Steam, Epic Games, Battle.net).
+Диагностика проблем с играми на Windows: вылеты, зависания, синие экраны, ошибки античитов (FACEIT, Riot Vanguard, EA Javelin, Ricochet, Easy Anti-Cheat, BattlEye) и лаунчеров (Steam, Epic Games, Battle.net).
 
 | Скрипт | Для чего |
 |---|---|
